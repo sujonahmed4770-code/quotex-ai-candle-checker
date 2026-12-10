@@ -1,0 +1,171 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quotex AI Candle Checker</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#0b1220;color:white;
+ font-family:Arial,sans-serif;padding:18px;
+}
+.container{max-width:500px;margin:auto}
+h1{text-align:center;color:#42d9a0;font-size:25px}
+.subtitle{text-align:center;color:#9baabd}
+.card{
+ background:#172338;padding:18px;
+ border-radius:15px;margin-top:18px;
+ border:1px solid #293951;
+}
+label{display:block;margin:15px 0 7px;color:#cbd5e1}
+select,input{
+ width:100%;padding:13px;border-radius:9px;
+ background:#0b1220;color:white;
+ border:1px solid #43536b;font-size:16px;
+}
+button{
+ width:100%;padding:15px;margin-top:20px;
+ border:0;border-radius:10px;
+ background:#10b981;color:#061b16;
+ font-weight:bold;font-size:17px;
+}
+.result{
+ margin-top:20px;padding:18px;
+ border-radius:12px;background:#0b1220;
+ text-align:center;
+}
+.signal{font-size:28px;font-weight:bold}
+.green{color:#10d99a}
+.red{color:#ff647c}
+.yellow{color:#facc15}
+.note{font-size:12px;color:#9baabd;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>⚡ QUOTEX AI CHECKER</h1>
+<p class="subtitle">OTC Candle Analysis Dashboard</p>
+
+<div class="card">
+<h3>📊 Market Settings</h3>
+
+<label>Market / Asset</label>
+<input id="asset" value="EUR/USD OTC">
+
+<label>Timeframe</label>
+<select id="time">
+<option>5 Seconds</option>
+<option>15 Seconds</option>
+<option>30 Seconds</option>
+<option>1 Minute</option>
+<option>5 Minutes</option>
+</select>
+
+<label>Last Candle</label>
+<select id="candle">
+<option value="bull">Bullish 🟢</option>
+<option value="bear">Bearish 🔴</option>
+<option value="doji">Doji ⚪</option>
+</select>
+
+<label>Previous Candle</label>
+<select id="previous">
+<option value="bull">Bullish 🟢</option>
+<option value="bear">Bearish 🔴</option>
+<option value="doji">Doji ⚪</option>
+</select>
+
+<label>Market Trend</label>
+<select id="trend">
+<option value="up">Uptrend 📈</option>
+<option value="down">Downtrend 📉</option>
+<option value="side">Sideways ↔️</option>
+</select>
+
+<label>RSI (0 - 100)</label>
+<input id="rsi" type="number" min="0" max="100" value="50">
+
+<button onclick="analyze()">🔍 ANALYZE CANDLE</button>
+
+<div class="result" id="result">
+<div class="yellow signal">WAIT</div>
+<p>Enter market information to begin analysis.</p>
+</div>
+</div>
+
+<p class="note">
+⚠️ Educational analysis only. Signals are rule-based,
+not guaranteed predictions. OTC market data is not
+connected. Never trade based only on this result.
+</p>
+
+</div>
+
+<script>
+function analyze(){
+ const candle=document.getElementById("candle").value;
+ const previous=document.getElementById("previous").value;
+ const trend=document.getElementById("trend").value;
+ const rsi=Number(document.getElementById("rsi").value);
+ const asset=document.getElementById("asset").value;
+ const result=document.getElementById("result");
+
+ if(!asset.trim() || !Number.isFinite(rsi) || rsi<0 || rsi>100){
+  result.innerHTML='<div class="red signal">INVALID INPUT</div><p>Check asset and RSI values.</p>';
+  return;
+ }
+
+ let score=0;
+ let reasons=[];
+
+ if(candle==="bull"){score++;reasons.push("Last candle bullish");}
+ if(candle==="bear"){score--;reasons.push("Last candle bearish");}
+
+ if(previous==="bull"){score+=0.5;reasons.push("Previous candle bullish");}
+ if(previous==="bear"){score-=0.5;reasons.push("Previous candle bearish");}
+
+ if(trend==="up"){score++;reasons.push("Uptrend");}
+ if(trend==="down"){score--;reasons.push("Downtrend");}
+
+ if(rsi<30){score+=0.5;reasons.push("RSI indicates oversold");}
+ else if(rsi>70){score-=0.5;reasons.push("RSI indicates overbought");}
+ else{reasons.push("RSI in middle range");}
+
+ let signal="WAIT";
+ let color="yellow";
+ let explanation="Signals are mixed or insufficient.";
+
+ if(score>=2){
+  signal="CALL";
+  color="green";
+  explanation="Bullish conditions detected.";
+ }
+ else if(score<=-2){
+  signal="PUT";
+  color="red";
+  explanation="Bearish conditions detected.";
+ }
+
+ result.innerHTML=`
+ <div class="${color} signal">${signal}</div>
+ <p>${explanation}</p>
+ <p><b>Asset:</b> ${escapeHTML(asset)}</p>
+ <p><b>Score:</b> ${score}</p>
+ <hr>
+ <b>Analysis details</b>
+ <p>${reasons.map(escapeHTML).join("<br>")}</p>
+ <p class="note">This is a simple rule-based result, not an AI prediction or verified trading signal.</p>
+ `;
+}
+
+function escapeHTML(text){
+ return String(text).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+ });
+}
+</script>
+</body>
+</html>
