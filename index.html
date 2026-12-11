@@ -1,0 +1,243 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quotex AI Checker V9</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#0b1220;color:#f4f7ff;
+ font-family:Arial,sans-serif;padding:18px
+}
+.container{max-width:600px;margin:auto}
+h1{text-align:center;color:#19c5ed}
+.sub{text-align:center;color:#9eafc8}
+label{display:block;margin:18px 0 8px;color:#bdcce0}
+select,input{
+ width:100%;padding:15px;border-radius:12px;
+ background:#101a2b;color:white;border:1px solid #344763;
+ font-size:17px
+}
+button{
+ width:100%;padding:17px;border:0;border-radius:12px;
+ background:#12bde5;color:#071321;font-size:18px;
+ font-weight:bold;margin-top:22px
+}
+.result{
+ margin-top:22px;background:#101a2b;
+ padding:22px;border-radius:16px;text-align:center
+}
+.signal{font-size:48px;font-weight:bold}
+.score{font-size:35px;color:#22d3ee;font-weight:bold}
+.green{color:#20d99b}
+.red{color:#ff626b}
+.wait{color:#ffc45c}
+.small{color:#a9bad1;font-size:14px}
+li{margin:9px 0}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>QUOTEX AI CHECKER V9</h1>
+<p class="sub">Manual Market Analysis | Free Edition</p>
+
+<label>Market / Asset</label>
+<select id="asset">
+<option>EUR/USD</option>
+</select>
+
+<label>Timeframe</label>
+<select id="time">
+<option>1 Minute</option>
+<option>5 Seconds</option>
+</select>
+
+<label>Last Candle</label>
+<select id="last">
+<option>Bullish</option>
+<option>Bearish</option>
+</select>
+
+<label>Previous Candle</label>
+<select id="previous">
+<option>Bullish</option>
+<option>Bearish</option>
+</select>
+
+<label>Market Trend</label>
+<select id="trend">
+<option>Uptrend</option>
+<option>Downtrend</option>
+<option>Sideways</option>
+</select>
+
+<label>RSI (0-100)</label>
+<input id="rsi" type="number" min="0" max="100" value="50">
+
+<label>Candle Pattern</label>
+<select id="pattern">
+<option value="none">No Confirmation</option>
+<option value="bull">Bullish Engulfing</option>
+<option value="bear">Bearish Engulfing</option>
+</select>
+
+<label>Last Candle Strength</label>
+<select id="strength">
+<option>Normal</option>
+<option>Strong Bullish</option>
+<option>Strong Bearish</option>
+</select>
+
+<button onclick="analyze()">ANALYZE MARKET</button>
+
+<div class="result" id="result">
+<p class="small">V9 Analysis Result</p>
+<div class="signal wait">WAIT</div>
+<div class="score">--%</div>
+<p>Enter market data and analyze.</p>
+</div>
+
+<h3>Recent History</h3>
+<ul id="history"></ul>
+<button onclick="clearHistory()" style="background:#29374c;color:white">
+CLEAR HISTORY
+</button>
+</div>
+
+<script>
+function analyze(){
+ const last=document.getElementById("last").value;
+ const prev=document.getElementById("previous").value;
+ const trend=document.getElementById("trend").value;
+ const rsi=Number(document.getElementById("rsi").value);
+ const pattern=document.getElementById("pattern").value;
+ const strength=document.getElementById("strength").value;
+ const asset=document.getElementById("asset").value;
+ const timeframe=document.getElementById("time").value;
+
+ if(!Number.isFinite(rsi)||rsi<0||rsi>100){
+  alert("Enter valid RSI between 0 and 100");
+  return;
+ }
+
+ let bull=0,bear=0;
+
+ if(trend==="Uptrend") bull+=2.5;
+ if(trend==="Downtrend") bear+=2.5;
+
+ if(last==="Bullish") bull+=1.5;
+ if(last==="Bearish") bear+=1.5;
+
+ if(prev==="Bullish") bull+=1;
+ if(prev==="Bearish") bear+=1;
+
+ if(rsi>=35 && rsi<=65){
+  if(rsi>50) bull+=1.5;
+  if(rsi<50) bear+=1.5;
+ }
+
+ if(pattern==="bull") bull+=2;
+ if(pattern==="bear") bear+=2;
+
+ if(strength==="Strong Bullish") bull+=1.5;
+ if(strength==="Strong Bearish") bear+=1.5;
+
+ let diff=Math.abs(bull-bear);
+ let max=Math.max(bull,bear);
+ let score=Math.min(95,Math.round(50+diff*5));
+
+ let signal="WAIT";
+ let reason="Insufficient confirmation or conflicting signals.";
+
+ // V9 confirmation and safety filters
+ const validRSI=rsi>=35 && rsi<=65;
+ const bullConfirmed=pattern==="bull" || strength==="Strong Bullish";
+ const bearConfirmed=pattern==="bear" || strength==="Strong Bearish";
+
+ if(trend==="Uptrend" && last==="Bullish" &&
+    bull>=6 && bull-bear>=3 && validRSI &&
+    bullConfirmed && pattern!=="bear" && rsi<70){
+  signal="CALL";
+  reason="Bullish trend and candle confirmation aligned.";
+ }
+
+ if(trend==="Downtrend" && last==="Bearish" &&
+    bear>=6 && bear-bull>=3 && validRSI &&
+    bearConfirmed && pattern!=="bull" && rsi>30){
+  signal="PUT";
+  reason="Bearish trend and candle confirmation aligned.";
+ }
+
+ if(trend==="Sideways"){
+  signal="WAIT";
+  reason="Sideways market filter activated.";
+ }
+
+ if(!validRSI){
+  signal="WAIT";
+  reason="RSI filter: wait for a safer reading.";
+ }
+
+ if(pattern==="bull" && trend==="Downtrend"){
+  signal="WAIT";
+  reason="Bullish pattern conflicts with downtrend.";
+ }
+
+ if(pattern==="bear" && trend==="Uptrend"){
+  signal="WAIT";
+  reason="Bearish pattern conflicts with uptrend.";
+ }
+
+ if(!bullConfirmed && !bearConfirmed){
+  signal="WAIT";
+  reason="No candle confirmation.";
+ }
+
+ const color=signal==="CALL"?"green":
+             signal==="PUT"?"red":"wait";
+
+ document.getElementById("result").innerHTML=`
+ <p class="small">${asset} | ${timeframe}</p>
+ <div class="signal ${color}">${signal}</div>
+ <div class="score">${score}%</div>
+ <p>Setup Strength Score</p>
+ <p>${reason}</p>
+ <p class="small">Bull: ${bull.toFixed(1)} | Bear: ${bear.toFixed(1)}</p>
+ <p class="small">Score is not a win probability.</p>
+ `;
+
+ saveHistory(signal,score);
+}
+
+function saveHistory(signal,score){
+ let h=JSON.parse(localStorage.getItem("v9history")||"[]");
+ h.unshift({
+ signal:signal,
+ score:score,
+ date:new Date().toLocaleString()
+ });
+ h=h.slice(0,10);
+ localStorage.setItem("v9history",JSON.stringify(h));
+ showHistory();
+}
+
+function showHistory(){
+ let h=JSON.parse(localStorage.getItem("v9history")||"[]");
+ document.getElementById("history").innerHTML=
+ h.map(x=>`<li>${x.signal} — ${x.score}% <br>
+ <span class="small">${x.date}</span></li>`).join("");
+}
+
+function clearHistory(){
+ if(confirm("Delete all V9 history?")){
+  localStorage.removeItem("v9history");
+  showHistory();
+ }
+}
+
+showHistory();
+</script>
+</body>
+</html>
