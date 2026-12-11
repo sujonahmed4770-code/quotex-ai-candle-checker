@@ -1,0 +1,227 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quotex AI Checker V3</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:#071321;color:white;font-family:Arial}
+.main{max-width:600px;margin:auto}
+header{text-align:center;padding:15px}
+h1{color:#00e6a0;font-size:25px}
+.card{background:#14253a;padding:17px;border-radius:14px;margin:14px 0}
+label{display:block;color:#b6c8dc;margin:13px 0 7px}
+select,input{width:100%;padding:13px;background:#08182a;color:white;border:1px solid #36506a;border-radius:8px;font-size:16px}
+button{width:100%;padding:15px;border:0;border-radius:9px;font-size:17px;font-weight:bold;margin-top:16px;background:#00d99a;color:#041b15}
+.result{text-align:center}
+.signal{font-size:40px;font-weight:bold;margin:20px}
+.call{color:#00e6a0}.put{color:#ff5269}.wait{color:#ffc65b}
+.history{padding:10px;background:#091a2c;border-radius:8px;margin-top:8px;font-size:13px}
+small{color:#93a8bf}
+</style>
+</head>
+<body>
+<div class="main">
+
+<header>
+<h1>⚡ QUOTEX AI CHECKER</h1>
+<p>V3 OTC EDITION</p>
+<small>Offline Rule Based Analyzer</small>
+</header>
+
+<div class="card">
+<h3>📊 Market Settings</h3>
+<label>Market</label>
+<select id="asset">
+<option>EUR/USD OTC</option>
+<option>GBP/USD OTC</option>
+<option>USD/JPY OTC</option>
+<option>AUD/USD OTC</option>
+<option>EUR/GBP OTC</option>
+<option>USD/CHF OTC</option>
+</select>
+
+<label>Timeframe</label>
+<select id="tf">
+<option>5 Seconds</option>
+<option>15 Seconds</option>
+<option>30 Seconds</option>
+<option>1 Minute</option>
+</select>
+
+<label>Expiry</label>
+<select id="expiry">
+<option>1 Minute</option>
+<option>2 Minutes</option>
+<option>5 Minutes</option>
+</select>
+</div>
+
+<div class="card">
+<h3>🕯️ Candle Analysis</h3>
+
+<label>Last Candle</label>
+<select id="last">
+<option value="bull">Bullish</option>
+<option value="bear">Bearish</option>
+<option value="doji">Doji</option>
+</select>
+
+<label>Previous Candle</label>
+<select id="prev">
+<option value="bull">Bullish</option>
+<option value="bear">Bearish</option>
+<option value="doji">Doji</option>
+</select>
+
+<label>Market Trend</label>
+<select id="trend">
+<option value="up">Uptrend</option>
+<option value="down">Downtrend</option>
+<option value="side">Sideways</option>
+</select>
+
+<label>RSI (0-100)</label>
+<input id="rsi" type="number" min="0" max="100" value="50">
+
+<label>Price vs EMA 9</label>
+<select id="ema9">
+<option value="up">Above EMA 9</option>
+<option value="down">Below EMA 9</option>
+</select>
+
+<label>Price vs EMA 21</label>
+<select id="ema21">
+<option value="up">Above EMA 21</option>
+<option value="down">Below EMA 21</option>
+</select>
+
+<label>Price vs EMA 50</label>
+<select id="ema50">
+<option value="up">Above EMA 50</option>
+<option value="down">Below EMA 50</option>
+</select>
+
+<button onclick="analyze()">🔍 ANALYZE MARKET</button>
+</div>
+
+<div class="card result">
+<h3>🎯 AI SIGNAL</h3>
+<div id="signal" class="signal wait">WAIT</div>
+<h3 id="score">Score: --</h3>
+<p id="reason">Waiting for analysis...</p>
+<small id="details">No data analyzed</small>
+</div>
+
+<div class="card">
+<h3>📜 Signal History</h3>
+<div id="history">No history</div>
+<button onclick="clearHistory()" style="background:#34475d;color:white">
+Clear History
+</button>
+</div>
+
+<div class="card">
+<h3>⚠️ Important</h3>
+<p>এই সফটওয়্যার OTC লাইভ ডেটা সংগ্রহ করে না। এটি আপনার দেওয়া ইনপুট বিশ্লেষণ করে। CALL/PUT কোনো নিশ্চিত লাভের সংকেত নয়।</p>
+</div>
+
+</div>
+
+<script>
+function analyze(){
+
+let rsiInput=document.getElementById("rsi").value;
+let rsi=Number(rsiInput);
+
+if(rsiInput.trim()==="" || !Number.isFinite(rsi) || rsi<0 || rsi>100){
+alert("RSI অবশ্যই 0 থেকে 100 এর মধ্যে দিন");
+return;
+}
+
+let buy=0,sell=0;
+let last=document.getElementById("last").value;
+let prev=document.getElementById("prev").value;
+let trend=document.getElementById("trend").value;
+
+if(trend==="up")buy+=2;
+if(trend==="down")sell+=2;
+
+if(last==="bull")buy+=2;
+if(last==="bear")sell+=2;
+
+if(prev==="bull")buy++;
+if(prev==="bear")sell++;
+
+if(rsi>=50 && rsi<70)buy++;
+if(rsi>30 && rsi<50)sell++;
+
+["ema9","ema21","ema50"].forEach(id=>{
+let v=document.getElementById(id).value;
+if(v==="up")buy++;
+else sell++;
+});
+
+let signal="WAIT";
+if(buy>=6 && buy>sell)signal="CALL";
+if(sell>=6 && sell>buy)signal="PUT";
+
+let total=buy+sell;
+let score=total===0?0:Math.round(Math.max(buy,sell)/total*100);
+
+let el=document.getElementById("signal");
+el.innerText=signal;
+el.className="signal "+signal.toLowerCase();
+
+document.getElementById("score").innerText=
+"Rule Score: "+score+"%";
+
+document.getElementById("reason").innerText=
+signal==="CALL"?"Bullish conditions stronger":
+signal==="PUT"?"Bearish conditions stronger":
+"Conflicting signals - Wait";
+
+document.getElementById("details").innerText=
+"CALL: "+buy+" | PUT: "+sell+
+" | "+document.getElementById("asset").value+
+" | "+document.getElementById("tf").value;
+
+saveHistory(signal,score);
+}
+
+function saveHistory(signal,score){
+let h=JSON.parse(localStorage.getItem("v3history")||"[]");
+h.unshift({
+signal:signal,
+score:score,
+asset:document.getElementById("asset").value,
+time:new Date().toLocaleString()
+});
+h=h.slice(0,20);
+localStorage.setItem("v3history",JSON.stringify(h));
+showHistory();
+}
+
+function showHistory(){
+let h=JSON.parse(localStorage.getItem("v3history")||"[]");
+document.getElementById("history").innerHTML=
+h.length?h.map(x=>
+`<div class="history">
+<b>${x.signal}</b> | ${x.score}%<br>
+${x.asset}<br><small>${x.time}</small>
+</div>`).join(""):"No history";
+}
+
+function clearHistory(){
+if(confirm("Delete all history?")){
+localStorage.removeItem("v3history");
+showHistory();
+}
+}
+
+showHistory();
+</script>
+</body>
+</html>
