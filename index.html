@@ -1,0 +1,293 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quotex AI Checker V5 Free</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:15px;background:#071321;color:white;font-family:Arial}
+.main{max-width:600px;margin:auto}
+header{text-align:center;padding:15px}
+h1{color:#00e6a0}
+.card{background:#14253a;padding:17px;border-radius:14px;margin:14px 0}
+label{display:block;margin:13px 0 7px;color:#b9cce0}
+input,select{width:100%;padding:13px;background:#08182a;color:white;border:1px solid #38516c;border-radius:8px;font-size:16px}
+button{width:100%;padding:15px;border:0;border-radius:9px;margin-top:13px;font-size:16px;font-weight:bold;background:#00d99a;color:#062018}
+#preview{display:none;width:100%;margin-top:12px;border-radius:10px}
+.signal{text-align:center;font-size:42px;font-weight:bold;margin:20px}
+.call{color:#00e6a0}.put{color:#ff536b}.wait{color:#ffc65b}
+.history{background:#091a2c;padding:12px;border-radius:8px;margin-top:8px;font-size:13px}
+small{color:#9bb0c6}
+</style>
+</head>
+<body>
+<div class="main">
+
+<header>
+<h1>⚡ QUOTEX AI CHECKER</h1>
+<h3>V5 FREE EDITION</h3>
+<small>EUR/USD Screenshot Analyzer</small>
+</header>
+
+<div class="card">
+<h3>📸 Screenshot Upload</h3>
+<input type="file" id="photo" accept="image/*">
+<img id="preview" alt="Chart Screenshot">
+<button onclick="clearPhoto()" style="background:#344b64;color:white">
+Remove Screenshot
+</button>
+<small>ছবি দেখে ক্যান্ডেলের তথ্য নিজে নির্বাচন করুন।</small>
+</div>
+
+<div class="card">
+<h3>📊 Market Settings</h3>
+<label>Market</label>
+<select id="asset">
+<option>EUR/USD</option>
+</select>
+
+<label>Timeframe</label>
+<select id="tf">
+<option>5 Seconds</option>
+<option>15 Seconds</option>
+<option>30 Seconds</option>
+<option>1 Minute</option>
+<option>5 Minutes</option>
+</select>
+
+<label>Expiry</label>
+<select id="expiry">
+<option>1 Minute</option>
+<option>2 Minutes</option>
+<option>5 Minutes</option>
+</select>
+</div>
+
+<div class="card">
+<h3>🕯️ Candle Analysis</h3>
+
+<label>Last Candle</label>
+<select id="last">
+<option value="bull">Bullish</option>
+<option value="bear">Bearish</option>
+<option value="doji">Doji</option>
+</select>
+
+<label>Previous Candle</label>
+<select id="prev">
+<option value="bull">Bullish</option>
+<option value="bear">Bearish</option>
+<option value="doji">Doji</option>
+</select>
+
+<label>Market Trend</label>
+<select id="trend">
+<option value="up">Uptrend</option>
+<option value="down">Downtrend</option>
+<option value="side">Sideways</option>
+</select>
+</div>
+
+<div class="card">
+<h3>📈 Indicators</h3>
+
+<label>RSI (0-100)</label>
+<input id="rsi" type="number" value="50" min="0" max="100">
+
+<label>Price vs EMA 9</label>
+<select id="ema9">
+<option value="up">Above EMA 9</option>
+<option value="down">Below EMA 9</option>
+</select>
+
+<label>Price vs EMA 21</label>
+<select id="ema21">
+<option value="up">Above EMA 21</option>
+<option value="down">Below EMA 21</option>
+</select>
+
+<label>Price vs EMA 50</label>
+<select id="ema50">
+<option value="up">Above EMA 50</option>
+<option value="down">Below EMA 50</option>
+</select>
+
+<label>Sound Alert</label>
+<select id="sound">
+<option value="yes">ON</option>
+<option value="no">OFF</option>
+</select>
+
+<button onclick="analyze()">🔍 ANALYZE NOW</button>
+</div>
+
+<div class="card">
+<h3 style="text-align:center">🎯 V5 RESULT</h3>
+<div id="signal" class="signal wait">WAIT</div>
+<h3 id="score" style="text-align:center">Score: --</h3>
+<p id="reason" style="text-align:center">
+Upload screenshot and enter information.
+</p>
+<p id="details" style="text-align:center"></p>
+</div>
+
+<div class="card">
+<h3>📜 Signal History</h3>
+<div id="history">No history</div>
+<button onclick="clearHistory()" style="background:#344b64;color:white">
+Clear History
+</button>
+</div>
+
+<div class="card">
+<h3>⚠️ সতর্কতা</h3>
+<p>এটি API ছাড়া চলা একটি ম্যানুয়াল Rule-Based Analyzer। স্ক্রিনশট স্বয়ংক্রিয়ভাবে বুঝতে পারে না। Score জয়ের সম্ভাবনা নয়। ট্রেডিংয়ে ক্ষতি হতে পারে।</p>
+</div>
+
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+
+// Screenshot Preview
+$("photo").addEventListener("change",function(){
+ const file=this.files[0];
+ if(!file)return;
+
+ if(!file.type.startsWith("image/")){
+  alert("ছবি নির্বাচন করুন");
+  return;
+ }
+
+ const reader=new FileReader();
+ reader.onload=e=>{
+  $("preview").src=e.target.result;
+  $("preview").style.display="block";
+ };
+ reader.readAsDataURL(file);
+});
+
+function clearPhoto(){
+ $("photo").value="";
+ $("preview").src="";
+ $("preview").style.display="none";
+}
+
+// Analysis
+function analyze(){
+
+ const raw=$("rsi").value;
+ const rsi=Number(raw);
+
+ if(raw.trim()==="" || !Number.isFinite(rsi)||rsi<0||rsi>100){
+  alert("RSI 0-100 এর মধ্যে দিন");
+  return;
+ }
+
+ let buy=0,sell=0;
+
+ if($("trend").value==="up")buy+=2;
+ if($("trend").value==="down")sell+=2;
+
+ if($("last").value==="bull")buy+=2;
+ if($("last").value==="bear")sell+=2;
+
+ if($("prev").value==="bull")buy++;
+ if($("prev").value==="bear")sell++;
+
+ if(rsi>=50&&rsi<70)buy++;
+ if(rsi>30&&rsi<50)sell++;
+
+ ["ema9","ema21","ema50"].forEach(id=>{
+  if($(id).value==="up")buy++;
+  else sell++;
+ });
+
+ let signal="WAIT";
+
+ if(buy>=6&&buy>sell)signal="CALL";
+ if(sell>=6&&sell>buy)signal="PUT";
+
+ let total=buy+sell;
+ let score=total===0?0:
+ Math.round(Math.max(buy,sell)/total*100);
+
+ $("signal").innerText=signal;
+ $("signal").className="signal "+signal.toLowerCase();
+
+ $("score").innerText="Alignment Score: "+score+"%";
+
+ $("reason").innerText=
+ signal==="CALL"?"Bullish conditions stronger":
+ signal==="PUT"?"Bearish conditions stronger":
+ "Conflicting signals - WAIT";
+
+ $("details").innerText=
+ "BUY: "+buy+" | SELL: "+sell+
+ " | RSI: "+rsi+
+ " | "+$("asset").value+
+ " | "+$("tf").value;
+
+ if(signal!=="WAIT"&&$("sound").value==="yes"){
+  playSound();
+ }
+
+ saveHistory(signal,score);
+}
+
+// Sound
+function playSound(){
+ try{
+  let ctx=new(window.AudioContext||window.webkitAudioContext)();
+  let osc=ctx.createOscillator();
+  let gain=ctx.createGain();
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.frequency.value=700;
+  gain.gain.value=0.1;
+  osc.start();
+  osc.stop(ctx.currentTime+0.3);
+ }catch(e){}
+}
+
+// History
+function saveHistory(signal,score){
+ let h=JSON.parse(localStorage.getItem("v5history")||"[]");
+
+ h.unshift({
+  signal,score,
+  asset:$("asset").value,
+  tf:$("tf").value,
+  time:new Date().toLocaleString()
+ });
+
+ h=h.slice(0,30);
+ localStorage.setItem("v5history",JSON.stringify(h));
+ showHistory();
+}
+
+function showHistory(){
+ let h=JSON.parse(localStorage.getItem("v5history")||"[]");
+
+ $("history").innerHTML=h.length?
+ h.map(x=>`
+ <div class="history">
+ <b>${x.signal}</b> | ${x.score}%<br>
+ ${x.asset} | ${x.tf}<br>
+ <small>${x.time}</small>
+ </div>`).join(""):"No history";
+}
+
+function clearHistory(){
+ if(confirm("সব History মুছে ফেলবেন?")){
+  localStorage.removeItem("v5history");
+  showHistory();
+ }
+}
+
+showHistory();
+</script>
+</body>
+</html>
